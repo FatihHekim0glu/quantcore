@@ -1,0 +1,157 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quantcore"
+version = "0.1.0"
+description = "Shared, torch-free honest-statistics primitives (Sharpe / PSR / DSR / HAC / Diebold-Mariano / Jobson-Korkie-Memmel / PBO-CSCV / purged walk-forward / edge verdict) — the single source of truth for the ML+Finance portfolio."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "FatihHekim0glu" }]
+keywords = [
+    "deflated-sharpe",
+    "probabilistic-sharpe",
+    "diebold-mariano",
+    "newey-west",
+    "jobson-korkie-memmel",
+    "probability-of-backtest-overfitting",
+    "cscv",
+    "walk-forward",
+    "quantitative-finance",
+    "honest-statistics",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+# TORCH-FREE: numpy + scipy + statsmodels ONLY. No sklearn / torch / onnx.
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "statsmodels>=0.14",
+]
+
+[project.urls]
+Homepage = "https://fatihhekimoglu.com"
+Repository = "https://github.com/FatihHekim0glu/quantcore"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.100",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quantcore"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/quantcore",
+    "tests",
+    "README.md",
+    "DRIFT_REPORT.md",
+]
+
+# --------------------------------------------------------------------------- #
+# Ruff                                                                         #
+# --------------------------------------------------------------------------- #
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific
+    "NPY",  # numpy-specific
+]
+ignore = [
+    "E501",    # line length handled by formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["N802", "N803", "N806"]  # math-style names (T, N, V, SR) in tests
+# The package __all__ is curated and grouped-with-comments by API area for
+# readability; that intentional ordering is not the RUF022 natural sort.
+"src/quantcore/__init__.py" = ["RUF022"]
+
+[tool.ruff.lint.pep8-naming]
+# Math-style single-capital names (sample count T/N, variance V, the
+# extreme-value benchmark SR) are intentional in the stats kernels.
+extend-ignore-names = ["N", "T", "V", "SR"]
+
+# --------------------------------------------------------------------------- #
+# mypy (strict)                                                               #
+# --------------------------------------------------------------------------- #
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+show_error_codes = true
+files = ["src/quantcore"]
+
+# scipy ships partial stubs but several submodules (scipy.stats) are untyped under
+# strict mypy; accept missing imports at that boundary. (statsmodels is a declared,
+# permitted dependency for downstream consumers but is not imported by the core, so
+# it needs no override here.)
+[[tool.mypy.overrides]]
+module = [
+    "scipy.*",
+]
+ignore_missing_imports = true
+
+# --------------------------------------------------------------------------- #
+# pytest                                                                       #
+# --------------------------------------------------------------------------- #
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "unit: fast isolated unit tests",
+    "property: Hypothesis property-based invariant tests",
+    "parity: validation against an independent reference / published oracle",
+    "regression: pinned-snapshot / locked-behaviour tests",
+]
+
+# --------------------------------------------------------------------------- #
+# Coverage                                                                     #
+# --------------------------------------------------------------------------- #
+[tool.coverage.run]
+branch = true
+source = ["quantcore"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "@overload",
+]
